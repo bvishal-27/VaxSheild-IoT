@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VaxShield Monitor</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #16233b; background: #eef3f8; }
+    body { max-width: 1000px; margin: 0 auto; padding: 24px; }
+    h1 { margin-bottom: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+    .card { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 3px 14px #0001; }
+    .value { font-size: 28px; font-weight: 700; }
+    .ok { color: #08783c; } .bad { color: #bd1e2d; } .muted { color: #667085; }
+    table { width: 100%; border-collapse: collapse; background: white; margin-top: 18px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; }
+  </style>
+</head>
+<body>
+  <h1>VaxShield Monitor</h1>
+  <p id="updated" class="muted">Loading...</p>
+  <div class="grid">
+    <div class="card"><div>Device</div><div id="online" class="value">-</div></div>
+    <div class="card"><div>Temperature</div><div id="temp" class="value">-</div></div>
+    <div class="card"><div>Humidity</div><div id="hum" class="value">-</div></div>
+    <div class="card"><div>Lid</div><div id="lid" class="value">-</div></div>
+    <div class="card"><div>Blocks</div><div id="count" class="value">-</div></div>
+  </div>
+  <div id="tamper" class="card" style="margin-top:14px; display:none"></div>
+  <table>
+    <thead><tr><th>Block</th><th>Time</th><th>Temperature</th><th>Humidity</th><th>Lid</th><th>Integrity</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <script>
+    async function refresh() {
+      const [status, ledger] = await Promise.all([
+        fetch("/api/status").then(r => r.json()),
+        fetch("/api/blocks").then(r => r.json())
+      ]);
+      document.querySelector("#updated").textContent = "Updated " + new Date().toLocaleTimeString();
+      document.querySelector("#online").textContent = status.device_online ? "Online" : "Offline";
+      document.querySelector("#online").className = "value " + (status.device_online ? "ok" : "bad");
+      document.querySelector("#count").textContent = status.block_count;
+      if (status.latest) {
+        document.querySelector("#temp").textContent = status.latest.temp.toFixed(1) + " C";
+        document.querySelector("#hum").textContent = status.latest.hum.toFixed(1) + " %";
+        document.querySelector("#lid").textContent = status.latest.lid ? "OPEN" : "CLOSED";
+      }
+      const tamper = document.querySelector("#tamper");
+      tamper.style.display = ledger.tampered_at ? "block" : "none";
+      if (ledger.tampered_at) {
+        tamper.innerHTML = '<strong class="bad">Tampered at block ' + ledger.tampered_at + "</strong>";
+      }
+      document.querySelector("#rows").innerHTML = ledger.blocks.map(b =>
+        "<tr><td>" + b.block + "</td><td>" + new Date(b.ts * 1000).toLocaleTimeString() +
+        "</td><td>" + b.temp.toFixed(1) + "</td><td>" + b.hum.toFixed(1) +
+        "</td><td>" + (b.lid ? "OPEN" : "CLOSED") + "</td><td class=\"" +
+        (b.tampered ? "bad\">Tampered" : "ok\">Valid") + "</td></tr>"
+      ).join("");
+    }
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>
