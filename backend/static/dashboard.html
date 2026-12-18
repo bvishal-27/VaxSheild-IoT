@@ -3,63 +3,534 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VaxShield Monitor</title>
+  <meta name="theme-color" content="#07130f">
+  <title>VaxShield | Cold-chain intelligence</title>
   <style>
-    :root { font-family: system-ui, sans-serif; color: #16233b; background: #eef3f8; }
-    body { max-width: 1000px; margin: 0 auto; padding: 24px; }
-    h1 { margin-bottom: 4px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
-    .card { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 3px 14px #0001; }
-    .value { font-size: 28px; font-weight: 700; }
-    .ok { color: #08783c; } .bad { color: #bd1e2d; } .muted { color: #667085; }
-    table { width: 100%; border-collapse: collapse; background: white; margin-top: 18px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e5e7eb; }
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #edf8f3;
+      background: #07130f;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #91a69c;
+      --line: rgba(215, 241, 229, .09);
+      --panel: rgba(15, 31, 25, .78);
+      --green: #82efbd;
+      --mint: #b6f5d6;
+      --cyan: #74d8d1;
+      --amber: #ffce82;
+      --red: #ff858e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 4%, rgba(32, 117, 83, .25), transparent 34%),
+        radial-gradient(ellipse at 8% 42%, rgba(21, 94, 86, .16), transparent 32%),
+        linear-gradient(135deg, #07130f 0%, #0b1915 49%, #091510 100%);
+    }
+
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+      content: "";
+      opacity: .14;
+      pointer-events: none;
+    }
+
+    button { font: inherit; }
+    .shell { width: min(100% - 64px, 1600px); margin: 0 auto; padding: 34px 0 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-bottom: 34px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border: 1px solid rgba(130, 239, 189, .28);
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgba(130, 239, 189, .16), rgba(116, 216, 209, .04));
+      box-shadow: inset 0 1px rgba(255,255,255,.08), 0 8px 26px rgba(0,0,0,.2);
+      color: var(--green);
+    }
+    .brand-mark svg { width: 25px; height: 25px; }
+    .brand-name { font-size: 19px; font-weight: 750; letter-spacing: -.045em; }
+    .brand-name span { color: var(--green); }
+    .brand-caption { margin-top: 3px; color: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .live-pill, .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(12, 27, 21, .72);
+      color: #c4d6ce;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 14px rgba(130,239,189,.8); }
+    .live-pill.offline .pulse { background: var(--red); box-shadow: 0 0 14px rgba(255,133,142,.7); }
+    .sync-pill { color: var(--muted); font-weight: 500; }
+    .sync-pill svg { width: 14px; height: 14px; color: var(--cyan); }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      min-height: 245px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 30px;
+      padding: 42px 48px;
+      border: 1px solid rgba(197, 237, 215, .13);
+      border-radius: 26px;
+      background:
+        radial-gradient(ellipse at 79% 46%, rgba(62, 187, 131, .2), transparent 42%),
+        linear-gradient(110deg, rgba(19, 47, 35, .97), rgba(16, 43, 36, .86) 55%, rgba(14, 38, 35, .91));
+      box-shadow: 0 28px 80px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.055);
+    }
+    .hero::after {
+      position: absolute;
+      top: -190px;
+      right: -25px;
+      width: 490px;
+      height: 490px;
+      border: 1px solid rgba(159, 241, 198, .1);
+      border-radius: 50%;
+      box-shadow: 0 0 0 42px rgba(159, 241, 198, .025), 0 0 0 84px rgba(159, 241, 198, .02), 0 0 90px rgba(90, 223, 157, .08);
+      content: "";
+      pointer-events: none;
+    }
+    .hero-copy, .hero-art { position: relative; z-index: 1; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { width: 19px; height: 1px; background: var(--green); content: ""; }
+    h1 { margin: 15px 0 11px; font-size: clamp(36px, 4.5vw, 58px); font-weight: 690; letter-spacing: -.065em; line-height: 1.02; }
+    h1 span { color: var(--green); }
+    .hero-copy p { max-width: 560px; margin: 0; color: #afc5b9; font-size: 15px; line-height: 1.7; }
+    .hero-art { display: grid; width: 170px; height: 170px; flex: 0 0 170px; place-items: center; }
+    .orb { position: absolute; width: 138px; height: 138px; border: 1px solid rgba(139, 238, 186, .2); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(143,247,194,.22), rgba(50,148,103,.08) 47%, rgba(12,38,28,.2) 72%); box-shadow: 0 0 70px rgba(77, 212, 139, .15), inset 0 0 34px rgba(129, 239, 187, .08); }
+    .hero-art svg { position: relative; width: 66px; height: 66px; color: var(--mint); filter: drop-shadow(0 0 18px rgba(130,239,189,.35)); }
+
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin: 38px 0 17px; }
+    .section-heading h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.025em; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .section-meta { color: #94aca0; font-size: 11px; letter-spacing: .04em; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+    .metric {
+      position: relative;
+      overflow: hidden;
+      min-height: 170px;
+      padding: 22px 23px;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: linear-gradient(145deg, rgba(21, 41, 33, .92), rgba(13, 29, 23, .86));
+      box-shadow: 0 14px 34px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.035);
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .metric:hover { transform: translateY(-3px); border-color: rgba(130,239,189,.25); background-color: #13291f; }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; }
+    .metric-label { color: #a7bbb0; font-size: 12px; font-weight: 550; }
+    .metric-icon { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(130,239,189,.14); border-radius: 11px; background: rgba(130,239,189,.07); color: var(--green); }
+    .metric-icon svg { width: 17px; height: 17px; }
+    .metric-value { margin-top: 22px; color: #f0fbf5; font-size: clamp(27px, 3vw, 36px); font-weight: 680; letter-spacing: -.055em; line-height: 1; }
+    .metric-value small { margin-left: 5px; color: #9ab0a4; font-size: 14px; font-weight: 500; letter-spacing: 0; }
+    .metric-note { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: #91a99c; font-size: 11px; }
+    .metric-note .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+    .metric-note.warn { color: var(--amber); }
+    .metric-note.warn .dot { background: var(--amber); }
+    .metric-note.bad { color: var(--red); }
+    .metric-note.bad .dot { background: var(--red); }
+    .metric-value.status-good { color: var(--green); }
+    .metric-value.status-bad { color: var(--red); }
+    .reading.status-good { color: var(--green); font-weight: 650; }
+    .reading.status-bad { color: var(--red); font-weight: 700; }
+
+    .notice { display: none; align-items: center; gap: 12px; margin-top: 17px; padding: 15px 18px; border: 1px solid rgba(255,133,142,.26); border-radius: 14px; background: rgba(94,31,39,.2); color: #ffd2d4; font-size: 13px; }
+    .notice.visible { display: flex; }
+    .notice svg { width: 19px; height: 19px; flex: 0 0 auto; color: var(--red); }
+    .notice strong { color: #ff9da4; }
+
+    .ledger-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 19px; background: rgba(13, 29, 23, .82); box-shadow: 0 18px 50px rgba(0,0,0,.12); }
+    .ledger-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+    .ledger-tools { display: flex; align-items: center; gap: 12px; }
+    .ledger-title { font-size: 13px; font-weight: 650; }
+    .ledger-subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .verified { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid rgba(130,239,189,.13); border-radius: 999px; background: rgba(130,239,189,.055); color: #a6e9c5; font-size: 10px; font-weight: 650; letter-spacing: .04em; }
+    .verified svg { width: 13px; height: 13px; }
+    .block-search { display: flex; align-items: center; gap: 8px; }
+    .block-search label { color: #a7bbb0; font-size: 11px; }
+    .block-search input { width: 100px; height: 34px; padding: 0 9px; border: 1px solid rgba(215,241,229,.13); border-radius: 9px; outline: none; background: rgba(5,16,12,.65); color: #edf8f3; font: inherit; font-size: 11px; }
+    .block-search input:focus { border-color: rgba(130,239,189,.55); box-shadow: 0 0 0 3px rgba(130,239,189,.08); }
+    .control-button { min-height: 34px; padding: 0 11px; border: 1px solid rgba(215,241,229,.12); border-radius: 9px; background: rgba(255,255,255,.035); color: #c4d6ce; cursor: pointer; font-size: 11px; }
+    .control-button:hover:not(:disabled) { border-color: rgba(130,239,189,.34); color: var(--mint); }
+    .control-button:disabled { cursor: not-allowed; opacity: .4; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 12px 22px; background: rgba(255,255,255,.018); color: #82988c; font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+    td { padding: 15px 22px; border-top: 1px solid rgba(215,241,229,.055); color: #c4d5cc; font-size: 12px; }
+    tbody tr { transition: background .15s ease; }
+    tbody tr:hover { background: rgba(130,239,189,.035); }
+    .block-id { color: #b6f5d6; font-weight: 650; }
+    .reading { color: #e6f4ec; font-variant-numeric: tabular-nums; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid transparent; border-radius: 999px; font-size: 10px; font-weight: 650; }
+    .tag::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .tag.good { border-color: rgba(130,239,189,.12); background: rgba(130,239,189,.07); color: #a3edc4; }
+    .tag.warn { border-color: rgba(255,206,130,.15); background: rgba(255,206,130,.07); color: #ffd38d; }
+    .tag.bad { border-color: rgba(255,133,142,.16); background: rgba(255,133,142,.07); color: #ff9ba2; }
+    .empty { padding: 42px 20px; color: var(--muted); text-align: center; }
+    .error-state { display: none; margin-top: 18px; padding: 14px 16px; border: 1px solid rgba(255,133,142,.2); border-radius: 12px; background: rgba(94,31,39,.16); color: #ffb8bd; font-size: 12px; }
+    .error-state.visible { display: block; }
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 2px 0; color: #70877a; font-size: 10px; }
+    footer span:last-child { color: #82988c; }
+
+    @media (min-width: 1900px) {
+      .shell { width: min(100% - 112px, 1720px); padding-top: 48px; }
+      .hero { min-height: 290px; padding: 52px 60px; }
+      .metrics { gap: 20px; }
+      .metric { min-height: 190px; padding: 26px 28px; }
+      .section-heading { margin-top: 45px; }
+    }
+    @media (max-width: 900px) {
+      .shell { width: min(100% - 40px, 760px); padding-top: 24px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero { min-height: 220px; padding: 34px; }
+      .hero-art { width: 130px; height: 130px; flex-basis: 130px; }
+      .orb { width: 112px; height: 112px; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 28px, 440px); padding-top: 18px; }
+      .topbar { align-items: flex-start; padding-bottom: 23px; }
+      .brand-mark { width: 40px; height: 40px; border-radius: 13px; }
+      .brand-name { font-size: 17px; }
+      .brand-caption { font-size: 9px; }
+      .topbar-right { flex-direction: column; align-items: flex-end; gap: 7px; }
+      .live-pill, .sync-pill { min-height: 31px; padding: 0 10px; font-size: 10px; }
+      .hero { min-height: 0; padding: 29px 23px; border-radius: 20px; }
+      .hero-art { display: none; }
+      h1 { margin-top: 12px; font-size: 39px; }
+      .hero-copy p { font-size: 13px; }
+      .section-heading { align-items: flex-start; margin-top: 28px; }
+      .section-meta { max-width: 140px; text-align: right; line-height: 1.5; }
+      .metrics { gap: 10px; }
+      .metric { min-height: 148px; padding: 15px; border-radius: 15px; }
+      .metric-label { font-size: 11px; }
+      .metric-icon { width: 30px; height: 30px; }
+      .metric-value { margin-top: 20px; font-size: 27px; }
+      .metric-note { font-size: 10px; }
+      .ledger-toolbar { padding: 15px; }
+      .ledger-toolbar { align-items: flex-start; flex-direction: column; padding: 15px; }
+      .ledger-tools { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+      .block-search { flex-wrap: wrap; }
+      th { padding: 11px 14px; }
+      td { padding: 13px 14px; }
+      footer { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <h1>VaxShield Monitor</h1>
-  <p id="updated" class="muted">Loading...</p>
-  <div class="grid">
-    <div class="card"><div>Device</div><div id="online" class="value">-</div></div>
-    <div class="card"><div>Temperature</div><div id="temp" class="value">-</div></div>
-    <div class="card"><div>Humidity</div><div id="hum" class="value">-</div></div>
-    <div class="card"><div>Lid</div><div id="lid" class="value">-</div></div>
-    <div class="card"><div>Blocks</div><div id="count" class="value">-</div></div>
-  </div>
-  <div id="tamper" class="card" style="margin-top:14px; display:none"></div>
-  <table>
-    <thead><tr><th>Block</th><th>Time</th><th>Temperature</th><th>Humidity</th><th>Lid</th><th>Integrity</th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.8 20 6v5.7c0 5-3.4 8.3-8 9.9-4.6-1.6-8-4.9-8-9.9V6l8-3.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M12 7v9M8.5 10.5h7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Vax<span>Shield</span></div>
+          <div class="brand-caption">Cold-chain intelligence</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="live-pill" class="live-pill" role="status" aria-live="polite">
+          <span class="pulse" aria-hidden="true"></span><span id="live-label">Connecting</span>
+        </div>
+        <div class="sync-pill">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.2 8A6.4 6.4 0 0 0 5 5.3L3.8 6.5M3.8 6.5V3.8m0 2.7h2.7M3.8 12a6.4 6.4 0 0 0 11.2 2.7l1.2-1.2m0 0v2.7m0-2.7h-2.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="updated">Waiting for readings</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <div class="eyebrow">Precision monitoring · live system</div>
+        <h1 id="page-title">Protect what<br><span>matters most.</span></h1>
+        <p>Real-time visibility into your vaccine cold chain. Every reading secured, every condition accounted for.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orb"></div>
+        <svg viewBox="0 0 64 64" fill="none">
+          <path d="M32 5.5 53 14v15.2c0 13.1-9 22-21 26.3C20 51.2 11 42.3 11 29.2V14L32 5.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M32 19v22M23.5 27.5h17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="45" cy="45" r="7" fill="#163a2b" stroke="currentColor" stroke-width="1.5"/>
+          <path d="m42 45 2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </section>
+
+    <section aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div><h2 id="overview-title">Live overview</h2><p>Your storage conditions at a glance</p></div>
+        <div class="section-meta">AUTO-REFRESH · EVERY 3 SEC</div>
+      </div>
+      <div class="metrics">
+        <article class="metric">
+          <div class="metric-top">
+            <div class="metric-label">Device status</div>
+            <div class="metric-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><rect x="5.2" y="2.5" width="9.6" height="15" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 5.5h4M8 14.5h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+          </div>
+          <div id="online" class="metric-value">—</div>
+          <div id="online-note" class="metric-note"><span class="dot"></span>Waiting for device</div>
+        </article>
+        <article class="metric">
+          <div class="metric-top">
+            <div class="metric-label">Temperature</div>
+            <div class="metric-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M8 11.8V4.5a2 2 0 1 1 4 0v7.3a4 4 0 1 1-4 0Z" stroke="currentColor" stroke-width="1.5"/><path d="M10 8v6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="15" r="1.5" fill="currentColor"/></svg></div>
+          </div>
+          <div id="temp" class="metric-value">—<small>°C</small></div>
+          <div id="temp-note" class="metric-note"><span class="dot"></span>Awaiting sensor data</div>
+        </article>
+        <article class="metric">
+          <div class="metric-top">
+            <div class="metric-label">Relative humidity</div>
+            <div class="metric-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8S4.7 8.9 4.7 12.1a5.3 5.3 0 0 0 10.6 0C15.3 8.9 10 2.8 10 2.8Z" stroke="currentColor" stroke-width="1.5"/><path d="M7.8 12.7a2.3 2.3 0 0 0 2.3 2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          </div>
+          <div id="hum" class="metric-value">—<small>%</small></div>
+          <div id="hum-note" class="metric-note"><span class="dot"></span>Awaiting sensor data</div>
+        </article>
+        <article class="metric">
+          <div class="metric-top">
+            <div class="metric-label">Lid state · inferred</div>
+            <div class="metric-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M3 8.2 10 4l7 4.2v7.3H3V8.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.5 8.5 10 12l6.5-3.5M10 12v3.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div id="lid" class="metric-value">—</div>
+          <div id="lid-note" class="metric-note"><span class="dot"></span>Waiting for device</div>
+        </article>
+      </div>
+      <div id="tamper" class="notice" role="alert">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 18 17H2L10 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 7v4.5m0 2.2v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <div><strong>Ledger integrity warning.</strong> <span id="tamper-message"></span></div>
+      </div>
+      <div id="error" class="error-state" role="alert"></div>
+    </section>
+
+    <section aria-labelledby="ledger-heading">
+      <div class="section-heading">
+        <div><h2 id="ledger-heading">Reading ledger</h2><p>Verified history from your connected device</p></div>
+        <div class="section-meta">LATEST READINGS · SEARCH ALL BLOCKS</div>
+      </div>
+      <div class="ledger-panel">
+        <div class="ledger-toolbar">
+          <div><div class="ledger-title">Recent readings</div><div id="count" class="ledger-subtitle">0 records secured</div></div>
+          <div class="ledger-tools">
+            <form id="block-search" class="block-search">
+              <label for="block-number">Find block</label>
+              <input id="block-number" type="number" min="1" step="1" placeholder="e.g. 150" required>
+              <button class="control-button" type="submit">Go</button>
+            </form>
+            <button id="clear-search" class="control-button" type="button" hidden>Show latest</button>
+            <div class="verified">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.3 8.2 3 3 6.4-6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              CHAIN VERIFIED
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Block</th><th>Time recorded</th><th>Temperature</th><th>Humidity</th><th>Lid state</th><th>Integrity</th></tr></thead>
+            <tbody id="rows"><tr><td class="empty" colspan="6">Connecting to your secure ledger…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer><span>VAXSHIELD · COLD-CHAIN MONITORING</span><span>Secure readings. Safer storage.</span></footer>
+  </main>
   <script>
-    async function refresh() {
-      const [status, ledger] = await Promise.all([
-        fetch("/api/status").then(r => r.json()),
-        fetch("/api/blocks").then(r => r.json())
-      ]);
-      document.querySelector("#updated").textContent = "Updated " + new Date().toLocaleTimeString();
-      document.querySelector("#online").textContent = status.device_online ? "Online" : "Offline";
-      document.querySelector("#online").className = "value " + (status.device_online ? "ok" : "bad");
-      document.querySelector("#count").textContent = status.block_count;
-      if (status.latest) {
-        document.querySelector("#temp").textContent = status.latest.temp.toFixed(1) + " C";
-        document.querySelector("#hum").textContent = status.latest.hum.toFixed(1) + " %";
-        document.querySelector("#lid").textContent = status.latest.lid ? "OPEN" : "CLOSED";
-      }
-      const tamper = document.querySelector("#tamper");
-      tamper.style.display = ledger.tampered_at ? "block" : "none";
-      if (ledger.tampered_at) {
-        tamper.innerHTML = '<strong class="bad">Tampered at block ' + ledger.tampered_at + "</strong>";
-      }
-      document.querySelector("#rows").innerHTML = ledger.blocks.map(b =>
-        "<tr><td>" + b.block + "</td><td>" + new Date(b.ts * 1000).toLocaleTimeString() +
-        "</td><td>" + b.temp.toFixed(1) + "</td><td>" + b.hum.toFixed(1) +
-        "</td><td>" + (b.lid ? "OPEN" : "CLOSED") + "</td><td class=\"" +
-        (b.tampered ? "bad\">Tampered" : "ok\">Valid") + "</td></tr>"
-      ).join("");
+    const TEMP_MIN = 27;
+    const TEMP_MAX = 35;
+    const HUM_MIN = 35;
+    const HUM_MAX = 60;
+    let requestedBlock = null;
+    const element = (selector) => document.querySelector(selector);
+
+    function setMetricNote(selector, message, state = "") {
+      const note = element(selector);
+      note.replaceChildren(Object.assign(document.createElement("span"), { className: "dot" }), document.createTextNode(message));
+      note.className = "metric-note" + (state ? " " + state : "");
     }
+
+    function setReading(selector, value, unit, state = "") {
+      const target = element(selector);
+      target.className = "metric-value" + (state ? " " + state : "");
+      target.replaceChildren(document.createTextNode(value), Object.assign(document.createElement("small"), { textContent: unit }));
+    }
+
+    function formatTime(timestamp) {
+      const date = new Date(timestamp * 1000);
+      return Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    function renderBlocks(blocks, emptyMessage) {
+      const rows = element("#rows");
+      if (!blocks.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.className = "empty";
+        cell.colSpan = 6;
+        cell.textContent = emptyMessage;
+        row.append(cell);
+        rows.replaceChildren(row);
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      for (const block of blocks) {
+        const row = document.createElement("tr");
+        const temperature = Number(block.temp);
+        const humidity = Number(block.hum);
+        const values = [
+          { text: "#" + block.block, className: "block-id" },
+          { text: formatTime(block.ts) },
+          { text: temperature.toFixed(1) + " °C", className: "reading " + (temperature < TEMP_MIN || temperature > TEMP_MAX ? "status-bad" : "status-good") },
+          { text: humidity.toFixed(1) + " %", className: "reading " + (humidity < HUM_MIN || humidity > HUM_MAX ? "status-bad" : "status-good") }
+        ];
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value.text;
+          if (value.className) cell.className = value.className;
+          row.append(cell);
+        }
+        const lidCell = document.createElement("td");
+        const lid = document.createElement("span");
+        lid.className = "tag " + (block.lid ? "warn" : "good");
+        lid.textContent = block.lid ? "Open" : "Closed";
+        lidCell.append(lid);
+        row.append(lidCell);
+
+        const integrityCell = document.createElement("td");
+        const integrity = document.createElement("span");
+        integrity.className = "tag " + (block.tampered ? "bad" : "good");
+        integrity.textContent = block.tampered ? "Tampered" : "Valid";
+        integrityCell.append(integrity);
+        row.append(integrityCell);
+        fragment.append(row);
+      }
+      rows.replaceChildren(fragment);
+    }
+
+    function updateLedgerSummary(totalCount, foundBlock) {
+      element("#clear-search").hidden = requestedBlock === null;
+      if (requestedBlock === null) {
+        element("#count").textContent = totalCount.toLocaleString() + " records secured · latest 50 shown";
+      } else {
+        element("#count").textContent = foundBlock
+          ? "Showing block #" + requestedBlock + " · " + totalCount.toLocaleString() + " total records"
+          : "Block #" + requestedBlock + " not found · " + totalCount.toLocaleString() + " total records";
+      }
+    }
+
+    async function refresh() {
+      try {
+        const blocksUrl = requestedBlock === null
+          ? "/api/blocks"
+          : "/api/blocks?block=" + encodeURIComponent(requestedBlock);
+        const responses = await Promise.all([fetch("/api/status"), fetch(blocksUrl)]);
+        if (responses.some((response) => !response.ok)) {
+          throw new Error("The monitoring service returned an error. Retrying shortly.");
+        }
+        const [status, ledger] = await Promise.all(responses.map((response) => response.json()));
+        const totalCount = Number(status.block_count || 0);
+        const online = Boolean(status.device_online);
+        const livePill = element("#live-pill");
+        livePill.classList.toggle("offline", !online);
+        element("#live-label").textContent = online ? "System online" : "Device offline";
+        element("#online").textContent = online ? "Online" : "Offline";
+        element("#online").className = "metric-value " + (online ? "status-good" : "status-bad");
+        setMetricNote("#online-note", online ? "Receiving device updates" : "No recent device signal", online ? "" : "bad");
+        element("#updated").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        if (status.latest) {
+          const latest = status.latest;
+          const temperature = Number(latest.temp);
+          const humidity = Number(latest.hum);
+          const temperatureOutOfRange = temperature < TEMP_MIN || temperature > TEMP_MAX;
+          const humidityOutOfRange = humidity < HUM_MIN || humidity > HUM_MAX;
+          setReading("#temp", temperature.toFixed(1), "°C", temperatureOutOfRange ? "status-bad" : "status-good");
+          setReading("#hum", humidity.toFixed(1), "%", humidityOutOfRange ? "status-bad" : "status-good");
+          element("#lid").textContent = latest.lid ? "Open" : "Closed";
+          element("#lid").className = "metric-value " + (latest.lid ? "status-bad" : "status-good");
+          setMetricNote("#lid-note", latest.lid ? "Temperature / humidity change detected" : "No open trend detected", latest.lid ? "bad" : "");
+          setMetricNote("#temp-note", temperatureOutOfRange
+            ? "Outside target · " + TEMP_MIN + "–" + TEMP_MAX + " °C"
+            : "Within target · " + TEMP_MIN + "–" + TEMP_MAX + " °C", temperatureOutOfRange ? "bad" : "");
+          setMetricNote("#hum-note", humidityOutOfRange
+            ? "Outside target · " + HUM_MIN + "–" + HUM_MAX + "%"
+            : "Within target · " + HUM_MIN + "–" + HUM_MAX + "%", humidityOutOfRange ? "bad" : "");
+        } else {
+          setReading("#temp", "—", "°C");
+          setReading("#hum", "—", "%");
+          element("#lid").textContent = "—";
+          element("#lid").className = "metric-value";
+        }
+
+        const tamperedAt = ledger.tampered_at;
+        const tamper = element("#tamper");
+        tamper.classList.toggle("visible", Boolean(tamperedAt));
+        if (tamperedAt) {
+          element("#tamper-message").textContent = "Tampering detected at block " + tamperedAt + ". Review the affected records.";
+        }
+        element(".verified").innerHTML = tamperedAt
+          ? '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.7 14.5 14H1.5L8 1.7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.5m0 1.8v.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>INTEGRITY ISSUE'
+          : '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.3 8.2 3 3 6.4-6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>CHAIN VERIFIED';
+        const allBlocks = ledger.blocks || [];
+        const blocks = requestedBlock === null
+          ? allBlocks.slice(0, 50)
+          : allBlocks.filter((block) => Number(block.block) === requestedBlock);
+        renderBlocks(blocks, requestedBlock === null
+          ? "No readings yet."
+          : "Block #" + requestedBlock + " not found. Restart the backend if this block should exist.");
+        updateLedgerSummary(totalCount, blocks.length > 0);
+        element("#error").classList.remove("visible");
+      } catch (error) {
+        element("#error").textContent = error instanceof Error ? error.message : "Unable to load dashboard data.";
+        element("#error").classList.add("visible");
+        element("#live-pill").classList.add("offline");
+        element("#live-label").textContent = "Connection issue";
+      }
+    }
+
+    element("#block-search").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = element("#block-number");
+      if (!input.reportValidity()) return;
+      requestedBlock = Number(input.value);
+      refresh();
+    });
+
+    element("#clear-search").addEventListener("click", () => {
+      requestedBlock = null;
+      element("#block-number").value = "";
+      refresh();
+    });
+
     refresh();
-    setInterval(refresh, 3000);
+    window.setInterval(refresh, 3000);
   </script>
 </body>
 </html>

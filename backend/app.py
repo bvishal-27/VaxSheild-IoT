@@ -191,10 +191,29 @@ def status():
 
 @app.get("/api/blocks")
 def blocks():
+    block_arg = request.args.get("block")
+    if block_arg is not None:
+        try:
+            block_id = int(block_arg)
+        except ValueError:
+            return jsonify(error="block must be a positive integer"), 400
+        if block_id < 1:
+            return jsonify(error="block must be a positive integer"), 400
+        query = "SELECT * FROM blocks WHERE id = ?"
+        parameters = (block_id,)
+    else:
+        page_arg = request.args.get("page", "1")
+        try:
+            page = int(page_arg)
+        except ValueError:
+            return jsonify(error="page must be a positive integer"), 400
+        if page < 1:
+            return jsonify(error="page must be a positive integer"), 400
+        query = "SELECT * FROM blocks ORDER BY id DESC LIMIT ? OFFSET ?"
+        parameters = (50, (page - 1) * 50)
+
     with db() as connection:
-        rows = connection.execute(
-            "SELECT * FROM blocks ORDER BY id DESC LIMIT 100"
-        ).fetchall()
+        rows = connection.execute(query, parameters).fetchall()
 
     result = []
     tampered_at = None
