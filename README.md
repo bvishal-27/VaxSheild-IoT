@@ -171,4 +171,4 @@ Open `backend/vaxshield.db` in a SQLite viewer, change any `payload`, refresh th
 - Payloads are AES-128-CBC encrypted and authenticated with HMAC-SHA256; replayed and stale packets are rejected.
 - Change all keys in `config.h` and `backend/config.py` before real use. They are demo values.
 - Traffic is plain HTTP on your LAN. For production, put the backend behind HTTPS.
-- The DHT11 is only accurate to about +/-2 C. Use a DS18B20 for a real vaccine box.
+- The DHT11 is only accurate to about +/-2 C. Use a DS18B20 for a real vaccine box.# VaxSheild-Working
