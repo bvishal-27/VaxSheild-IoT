@@ -83,7 +83,7 @@ def verify_block(block):
     try:
         plain = decrypt_packet(block["payload"], config.HMAC_KEY)
         packet = json.loads(plain)
-    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+    except (ValueError, TypeError, json.JSONDecodeError):
         packet = None
         errors.append("Tampered payload")
 
@@ -92,6 +92,16 @@ def verify_block(block):
         errors.append("Broken ledger chain")
 
     return packet, errors
+
+
+@app.get("/api/config")
+def api_config():
+    return jsonify(
+        temp_min=float(getattr(config, "TEMP_MIN", 30.0)),
+        temp_max=float(getattr(config, "TEMP_MAX", 35.0)),
+        hum_min=float(getattr(config, "HUM_MIN", 50.0)),
+        hum_max=float(getattr(config, "HUM_MAX", 80.0)),
+    )
 
 
 @app.post("/api/ingest")
@@ -154,7 +164,15 @@ def ingest():
         )
         block = cursor.lastrowid
 
-    alert = temp < config.TEMP_MIN or temp > config.TEMP_MAX or lid == 1
+    hum_min = float(getattr(config, "HUM_MIN", 0.0))
+    hum_max = float(getattr(config, "HUM_MAX", 100.0))
+    alert = (
+        temp < config.TEMP_MIN
+        or temp > config.TEMP_MAX
+        or hum < hum_min
+        or hum > hum_max
+        or lid == 1
+    )
     return jsonify(ok=True, alert=alert, block=block)
 
 

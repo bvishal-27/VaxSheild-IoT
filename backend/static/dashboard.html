@@ -23,7 +23,7 @@
       --red: #ff858e;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       min-width: 320px;
@@ -228,7 +228,6 @@
       .metric-icon { width: 30px; height: 30px; }
       .metric-value { margin-top: 20px; font-size: 27px; }
       .metric-note { font-size: 10px; }
-      .ledger-toolbar { padding: 15px; }
       .ledger-toolbar { align-items: flex-start; flex-direction: column; padding: 15px; }
       .ledger-tools { width: 100%; justify-content: space-between; flex-wrap: wrap; }
       .block-search { flex-wrap: wrap; }
@@ -363,12 +362,16 @@
     <footer><span>VAXSHIELD · COLD-CHAIN MONITORING</span><span>Secure readings. Safer storage.</span></footer>
   </main>
   <script>
-    const TEMP_MIN = 27;
-    const TEMP_MAX = 35;
-    const HUM_MIN = 35;
-    const HUM_MAX = 60;
+    let TEMP_MIN = 30;
+    let TEMP_MAX = 35;
+    let HUM_MIN = 50;
+    let HUM_MAX = 80;
     let requestedBlock = null;
     const element = (selector) => document.querySelector(selector);
+
+    function formatBound(value) {
+      return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    }
 
     function setMetricNote(selector, message, state = "") {
       const note = element(selector);
@@ -385,6 +388,24 @@
     function formatTime(timestamp) {
       const date = new Date(timestamp * 1000);
       return Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    async function loadThresholds() {
+      try {
+        const res = await fetch("/api/config", { cache: "no-store" });
+        if (!res.ok) return;
+        const cfg = await res.json();
+        const tMin = Number(cfg.temp_min);
+        const tMax = Number(cfg.temp_max);
+        const hMin = Number(cfg.hum_min);
+        const hMax = Number(cfg.hum_max);
+        if (Number.isFinite(tMin)) TEMP_MIN = tMin;
+        if (Number.isFinite(tMax)) TEMP_MAX = tMax;
+        if (Number.isFinite(hMin)) HUM_MIN = hMin;
+        if (Number.isFinite(hMax)) HUM_MAX = hMax;
+      } catch (_) {
+        // Keep defaults if /api/config is temporarily unreachable
+      }
     }
 
     function renderBlocks(blocks, emptyMessage) {
@@ -448,6 +469,7 @@
 
     async function refresh() {
       try {
+        await loadThresholds();
         const blocksUrl = requestedBlock === null
           ? "/api/blocks"
           : "/api/blocks?block=" + encodeURIComponent(requestedBlock);
@@ -476,12 +498,8 @@
           element("#lid").textContent = latest.lid ? "Open" : "Closed";
           element("#lid").className = "metric-value " + (latest.lid ? "status-bad" : "status-good");
           setMetricNote("#lid-note", latest.lid ? "Temperature / humidity change detected" : "No open trend detected", latest.lid ? "bad" : "");
-          setMetricNote("#temp-note", temperatureOutOfRange
-            ? "Outside target · " + TEMP_MIN + "–" + TEMP_MAX + " °C"
-            : "Within target · " + TEMP_MIN + "–" + TEMP_MAX + " °C", temperatureOutOfRange ? "bad" : "");
-          setMetricNote("#hum-note", humidityOutOfRange
-            ? "Outside target · " + HUM_MIN + "–" + HUM_MAX + "%"
-            : "Within target · " + HUM_MIN + "–" + HUM_MAX + "%", humidityOutOfRange ? "bad" : "");
+          setMetricNote("#temp-note", (temperatureOutOfRange ? "Outside target · " : "Within target · ") + formatBound(TEMP_MIN) + "–" + formatBound(TEMP_MAX) + " °C", temperatureOutOfRange ? "bad" : "");
+          setMetricNote("#hum-note", (humidityOutOfRange ? "Outside target · " : "Within target · ") + formatBound(HUM_MIN) + "–" + formatBound(HUM_MAX) + "%", humidityOutOfRange ? "bad" : "");
         } else {
           setReading("#temp", "—", "°C");
           setReading("#hum", "—", "%");
